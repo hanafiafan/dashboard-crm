@@ -111,4 +111,4 @@ export interface Broadcast {
   waktuKirim: string;
 }
 
-export type TabKey = 'overview' | 'customers' | 'data-customer' | 'orders-wa' | 'orders-web' | 'woocommerce' | 'complaints' | 'ads' | 'broadcast';
+export type TabKey = 'overview' | 'customers' | 'orders-wa' | 'orders-web' | 'woocommerce' | 'complaints' | 'ads' | 'broadcast';
