@@ -363,7 +363,7 @@ function OverviewTab({ stats, pipelineData, leadsOverTime, orderStatusWA, brandD
           <h3 className="font-semibold text-gray-800 mb-4">Pipeline Customer</h3>
           <ResponsiveContainer width="100%" height={280}>
             <PieChart>
-              <Pie data={pipelineData} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={3} dataKey="value" label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}>
+              <Pie data={pipelineData} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={3} dataKey="value" label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}>
                 {pipelineData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
               </Pie>
               <Tooltip />
