@@ -13,6 +13,15 @@ export interface Customer {
   followUp2Respon: string;
 }
 
+export interface DataCustomer {
+  id: string;
+  brand: string;
+  tanggal: string;
+  nama: string;
+  noWhatsapp: string;
+  needs: string;
+}
+
 export interface PesananWA {
   id: string;
   tanggal: string;
@@ -88,4 +97,18 @@ export interface AdsData {
   costPerAcquisitionWA: number;
 }
 
-export type TabKey = 'overview' | 'customers' | 'orders-wa' | 'orders-web' | 'woocommerce' | 'complaints' | 'ads' | 'broadcast';
+export interface Broadcast {
+  id: string;
+  tanggal: string;
+  jam: string;
+  jumlahCustomer: number;
+  segmentasi: string;
+  isi: string;
+  nama: string;
+  noWhatsapp: string;
+  needs: string;
+  status: string;
+  waktuKirim: string;
+}
+
+export type TabKey = 'overview' | 'customers' | 'data-customer' | 'orders-wa' | 'orders-web' | 'woocommerce' | 'complaints' | 'ads' | 'broadcast';

@@ -9,7 +9,7 @@ import {
   LayoutDashboard, Users, MessageCircle, Globe, ShoppingCart, AlertTriangle,
   BarChart3, RefreshCw, Sprout, Target, Smartphone, Handshake, Wallet,
   ChevronLeft, ChevronRight, TrendingUp, Package, CheckCircle2, Clock,
-  XCircle, ShieldAlert, CalendarDays, Menu, Search,
+  XCircle, ShieldAlert, CalendarDays, Menu, Search, Radio, UserCheck,
 } from 'lucide-react';
 import StatCard from '@/components/StatCard';
 import DataTable from '@/components/DataTable';
@@ -17,7 +17,7 @@ import { FormModal, DeleteConfirm } from '@/components/FormModal';
 import type { FormField } from '@/components/FormModal';
 import { formatRupiah, getStatusColor, getPipelineColor } from '@/lib/data';
 import { writeSheet } from '@/lib/sheets';
-import type { Customer, PesananWA, WooOrder, PesananWebsite, Komplain, AdsData, TabKey } from '@/lib/types';
+import type { Customer, DataCustomer, PesananWA, WooOrder, PesananWebsite, Komplain, AdsData, Broadcast, TabKey } from '@/lib/types';
 
 const APPS_SCRIPT_URL = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL || '';
 const CHART_COLORS = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ef4444', '#6366f1', '#14b8a6', '#f97316'];
@@ -30,6 +30,8 @@ const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
   { key: 'woocommerce', label: 'WooCommerce', icon: <ShoppingCart className="w-[18px] h-[18px]" /> },
   { key: 'complaints', label: 'Komplain', icon: <AlertTriangle className="w-[18px] h-[18px]" /> },
   { key: 'ads', label: 'Data Ads', icon: <BarChart3 className="w-[18px] h-[18px]" /> },
+  { key: 'broadcast', label: 'Broadcast', icon: <Radio className="w-[18px] h-[18px]" /> },
+  { key: 'data-customer', label: 'Data Customer', icon: <UserCheck className="w-[18px] h-[18px]" /> },
 ];
 
 // ── Form field definitions (used for CRUD modals) ──────────────────────────
@@ -97,6 +99,21 @@ const KOMPLAIN_FIELDS: FormField[] = [
   { key: 'inisialPacking', label: 'Inisial Packing', type: 'text', sheetKey: 'Inisial Packing' },
   { key: 'totalKomplain', label: 'Total Komplain', type: 'number', sheetKey: 'Total Komplain' },
   { key: 'lastAction', label: 'Last Action', type: 'select', sheetKey: 'Last Action', required: true, options: ['Selesai', 'Proses', 'Pending'] },
+];
+
+const BROADCAST_FIELDS: FormField[] = [
+  { key: 'tanggal', label: 'Tanggal', type: 'date', sheetKey: 'Tgl', required: true },
+  { key: 'jam', label: 'Jam', type: 'text', sheetKey: 'Jam', required: true, placeholder: '09.00' },
+  { key: 'jumlahCustomer', label: 'Jumlah Customer', type: 'number', sheetKey: 'Jumlah Customer', required: true },
+  { key: 'segmentasi', label: 'Segmentasi', type: 'text', sheetKey: 'Segmentasi', required: true },
+  { key: 'isi', label: 'Isi Broadcast', type: 'textarea', sheetKey: 'Isi', required: true },
+];
+
+const DATA_CUSTOMER_FIELDS: FormField[] = [
+  { key: 'tanggal', label: 'Tanggal', type: 'date', sheetKey: 'Date', required: true },
+  { key: 'nama', label: 'Nama', type: 'text', sheetKey: 'Name', required: true },
+  { key: 'noWhatsapp', label: 'No. WhatsApp', type: 'text', sheetKey: 'Number', required: true },
+  { key: 'needs', label: 'Kebutuhan', type: 'text', sheetKey: 'Needs', required: true },
 ];
 
 // ── Data mappers (API → typed interfaces) ──────────────────────────────────
@@ -177,6 +194,22 @@ function mapAds(raw: any[]): AdsData[] {
     };
   });
 }
+
+function mapBroadcast(raw: any[]): Broadcast[] {
+  return raw.map((r, i) => ({
+    id: String(r._row || i + 1), tanggal: r['Tgl'] || '', jam: String(r['Jam'] || ''),
+    jumlahCustomer: Number(r['Jumlah Customer']) || 0, segmentasi: r['Segmentasi'] || '',
+    isi: r['Isi'] || '', nama: r['Name'] || '', noWhatsapp: String(r['Number'] || ''),
+    needs: r['Needs'] || '', status: r['Status'] || '', waktuKirim: r['Waktu Kirim'] || '',
+  }));
+}
+
+function mapDataCustomer(raw: any[]): DataCustomer[] {
+  return raw.map((r, i) => ({
+    id: String(r._row || i + 1), brand: r['brand'] || '', tanggal: r['tanggal'] || '',
+    nama: r['nama'] || '', noWhatsapp: String(r['noWhatsapp'] || ''), needs: r['needs'] || '',
+  }));
+}
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 // ── Toast ──────────────────────────────────────────────────────────────────
@@ -208,6 +241,8 @@ export default function Dashboard() {
   const [pesananWebsite, setPesananWebsite] = useState<PesananWebsite[]>([]);
   const [komplains, setKomplains] = useState<Komplain[]>([]);
   const [adsData, setAdsData] = useState<AdsData[]>([]);
+  const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
+  const [dataCustomers, setDataCustomers] = useState<DataCustomer[]>([]);
 
   const fetchData = useCallback(async () => {
     if (!APPS_SCRIPT_URL) { setLoading(false); return; }
@@ -222,6 +257,8 @@ export default function Dashboard() {
       setPesananWebsite(mapPesananWebsite(d.pesananWebsite || []));
       setKomplains(mapKomplain(d.komplain || []));
       setAdsData(mapAds(d.ads || []));
+      setBroadcasts(mapBroadcast(d.broadcast || []));
+      setDataCustomers(mapDataCustomer(d.dataCustomer || []));
       setLastUpdate(d.lastUpdate || new Date().toISOString());
     } catch (e) {
       console.error('Fetch failed:', e);
@@ -376,6 +413,8 @@ export default function Dashboard() {
           {activeTab === 'woocommerce' && <WooCommerceTab data={wooOrders} onCrud={handleCrud} />}
           {activeTab === 'complaints' && <ComplaintsTab data={komplains} onCrud={handleCrud} />}
           {activeTab === 'ads' && <AdsTab data={adsData} />}
+          {activeTab === 'broadcast' && <BroadcastTab data={broadcasts} onCrud={handleCrud} />}
+          {activeTab === 'data-customer' && <DataCustomerTab data={dataCustomers} />}
         </div>
       </main>
     </div>
@@ -741,6 +780,90 @@ function AdsTab({ data }: { data: AdsData[] }) {
           { key: 'leadWAMasuk', label: 'Lead WA' },
           { key: 'closingWA', label: 'Closing WA' },
           { key: 'costPerLeadWA', label: 'CPL WA', render: (item) => formatRupiah((item as unknown as AdsData).costPerLeadWA) },
+        ]}
+      />
+    </div>
+  );
+}
+
+function BroadcastTab({ data, onCrud }: { data: Broadcast[]; onCrud: CrudHandler }) {
+  const crud = useCrudState<Broadcast>('Broadcast', BROADCAST_FIELDS, onCrud);
+
+  const summaryByDate = useMemo(() => {
+    const map: Record<string, { total: number; segmentasi: string }> = {};
+    data.forEach(b => {
+      if (!map[b.tanggal]) map[b.tanggal] = { total: 0, segmentasi: b.segmentasi };
+      map[b.tanggal].total += b.jumlahCustomer;
+    });
+    return Object.entries(map).map(([tanggal, v]) => ({ tanggal, ...v }));
+  }, [data]);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <StatCard title="Total Broadcast" value={summaryByDate.length} icon={<Radio className="w-5 h-5" />} color="#6366f1" subtitle={`${data.length} entri detail`} />
+        <StatCard title="Total Customer Dijangkau" value={data.reduce((s, b) => s + b.jumlahCustomer, 0)} icon={<Users className="w-5 h-5" />} color="#10b981" />
+        <StatCard title="Segmentasi Terbanyak" value={(() => { const m: Record<string, number> = {}; data.forEach(b => { m[b.segmentasi] = (m[b.segmentasi] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1])[0]?.[0] || '-'; })()} icon={<Target className="w-5 h-5" />} color="#f59e0b" />
+      </div>
+      <DataTable title="Data Broadcast" data={data} searchKey="isi"
+        onAdd={crud.openAdd} onEdit={crud.openEdit} onDelete={crud.openDelete}
+        columns={[
+          { key: 'tanggal', label: 'Tanggal' },
+          { key: 'jam', label: 'Jam' },
+          { key: 'jumlahCustomer', label: 'Jumlah', className: 'text-center' },
+          { key: 'segmentasi', label: 'Segmentasi', render: (item) => <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[12px] font-medium">{item.segmentasi}</span> },
+          { key: 'isi', label: 'Isi', render: (item) => <span title={item.isi} className="max-w-[200px] truncate block text-[12px]">{item.isi}</span> },
+          { key: 'nama', label: 'Customer', render: (item) => item.nama || <span className="text-gray-300">—</span> },
+          { key: 'status', label: 'Status', render: (item) => item.status ? <StatusBadge status={item.status} /> : <span className="text-gray-300">—</span> },
+        ]}
+      />
+      {crud.showForm && <FormModal title={crud.editItem ? 'Edit Broadcast' : 'Tambah Broadcast'} fields={BROADCAST_FIELDS} initialData={crud.editItem as unknown as Record<string, unknown>} onSave={crud.handleSave} onClose={() => crud.setShowForm(false)} />}
+      {crud.deleteItem && <DeleteConfirm itemName={`Broadcast ${crud.deleteItem.tanggal}`} onConfirm={crud.handleDelete} onClose={() => crud.setDeleteItem(null)} />}
+    </div>
+  );
+}
+
+function DataCustomerTab({ data }: { data: DataCustomer[] }) {
+  const [brandFilter, setBrandFilter] = useState<string>('all');
+
+  const filtered = brandFilter === 'all' ? data : data.filter(d => d.brand === brandFilter);
+
+  const brandCounts = useMemo(() => {
+    const map: Record<string, number> = {};
+    data.forEach(d => { map[d.brand] = (map[d.brand] || 0) + 1; });
+    return map;
+  }, [data]);
+
+  const brands = Object.keys(brandCounts);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {brands.map(brand => (
+          <StatCard key={brand} title={brand} value={brandCounts[brand]} icon={<UserCheck className="w-5 h-5" />}
+            color={brand === 'BSB' ? '#10b981' : brand === 'BSS' ? '#3b82f6' : brand === 'BSSM' ? '#8b5cf6' : '#f59e0b'} />
+        ))}
+        {brands.length === 0 && <StatCard title="Total" value={0} icon={<UserCheck className="w-5 h-5" />} color="#94a3b8" />}
+      </div>
+
+      <div className="flex gap-2 flex-wrap">
+        <button onClick={() => setBrandFilter('all')} className={`px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${brandFilter === 'all' ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+          Semua ({data.length})
+        </button>
+        {brands.map(brand => (
+          <button key={brand} onClick={() => setBrandFilter(brand)} className={`px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${brandFilter === brand ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+            {brand} ({brandCounts[brand]})
+          </button>
+        ))}
+      </div>
+
+      <DataTable title={`Data Customer ${brandFilter === 'all' ? '(Semua Brand)' : brandFilter}`} data={filtered} searchKey="nama"
+        columns={[
+          { key: 'brand', label: 'Brand', render: (item) => <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[12px] font-semibold">{item.brand}</span> },
+          { key: 'tanggal', label: 'Tanggal' },
+          { key: 'nama', label: 'Nama', className: 'font-medium' },
+          { key: 'noWhatsapp', label: 'No. WhatsApp', render: (item) => <span className="font-mono text-[12px] text-gray-600">{item.noWhatsapp}</span> },
+          { key: 'needs', label: 'Kebutuhan', render: (item) => <span title={item.needs} className="max-w-[250px] truncate block text-[12px]">{item.needs || '—'}</span> },
         ]}
       />
     </div>
