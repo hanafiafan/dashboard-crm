@@ -16,13 +16,13 @@ interface DataTableProps<T> {
   title?: string;
 }
 
-export default function DataTable<T extends Record<string, unknown>>({ columns, data, searchKey, title }: DataTableProps<T>) {
+export default function DataTable<T extends object>({ columns, data, searchKey, title }: DataTableProps<T>) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
   const perPage = 10;
 
   const filtered = searchKey
-    ? data.filter(item => String(item[searchKey] ?? '').toLowerCase().includes(search.toLowerCase()))
+    ? data.filter(item => String((item as Record<string, unknown>)[searchKey] ?? '').toLowerCase().includes(search.toLowerCase()))
     : data;
 
   const totalPages = Math.ceil(filtered.length / perPage);
@@ -58,7 +58,7 @@ export default function DataTable<T extends Record<string, unknown>>({ columns, 
               <tr key={i} className="hover:bg-gray-50/50 transition-colors">
                 {columns.map(col => (
                   <td key={col.key} className={`px-4 py-3 ${col.className || ''}`}>
-                    {col.render ? col.render(item) : String(item[col.key] ?? '-')}
+                    {col.render ? col.render(item) : String((item as Record<string, unknown>)[col.key] ?? '-')}
                   </td>
                 ))}
               </tr>
